@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Loan #{{ loan['id'] }} · PagaFácil{% endblock %}
+{% block content %}
+<header class="page-heading">
+  <div>
+    <p class="eyebrow"><a href="{{ url_for('my_loans') }}">My payment plans</a> / Plan #{{ loan['id'] }}</p>
+    <h1>Payment plan details</h1>
+    <p class="subtitle">Started {{ summary.created_on|short_date }} · {{ summary.term_months }} monthly installments</p>
+  </div>
+  <span class="decision status">{{ summary.status|installment_status }}</span>
+</header>
+
+<section class="card" aria-label="Payment plan summary">
+  <div class="metric-grid">
+    <div class="metric">
+      <span class="metric-label">Remaining balance</span>
+      <span class="metric-value">{{ summary.balance|mxn }}</span>
+      <span class="metric-label">Original total: {{ summary.total_to_repay|mxn }}</span>
+    </div>
+    <div class="metric">
+      <span class="metric-label">Next unpaid payment</span>
+      {% if next_payment %}
+      <span class="metric-value">{{ next_payment.amount|mxn }}</span>
+      <span class="metric-label">Due {{ next_payment.due_date|short_date }} · {{ next_payment.status|installment_status }}</span>
+      {% else %}
+      <span class="metric-value">No payments due</span>
+      {% endif %}
+    </div>
+  </div>
+  <p>Plan status: <strong>{{ summary.status|installment_status }}</strong></p>
+  <p class="notice notice-info">Demo only: payments are simulated and no real money moves.</p>
+</section>
+
+<section class="section-spacer" aria-labelledby="installments-heading">
+  <p class="eyebrow">Track your progress</p>
+  <h2 id="installments-heading">Installments</h2>
+  <section class="card">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Payment</th><th scope="col">Due</th><th scope="col">Amount</th>
+            <th scope="col">Status</th><th scope="col">Paid on</th><th scope="col">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in installments %}
+          <tr>
+            <th scope="row">{{ item.number }} of {{ summary.term_months }}</th>
+            <td>Due {{ item.due_date|short_date }}</td>
+            <td><strong>{{ item.amount|mxn }}</strong></td>
+            <td><span class="decision status">{{ item.status|installment_status }}</span></td>
+            <td>{{ item.paid_date|short_date if item.paid_date else "—" }}</td>
+            <td>
+              <div class="installment-actions">
+                {% if item.status in ("pending", "late") %}
+                <form method="post" action="{{ url_for('update_installment', loan_id=loan['id'], number=item.number) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit">Mark as paid</button>
+                </form>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</section>
+<p class="notice notice-info">Unpaid installments are marked overdue automatically after the due date. After more than 45 days overdue, they are recorded as defaulted; defaulted installments cannot be changed.</p>
+{% endblock %}

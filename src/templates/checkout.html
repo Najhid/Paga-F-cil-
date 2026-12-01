@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Checkout quote · PagaFácil{% endblock %}
+{% block content %}
+<header class="page-heading">
+  <div>
+    <p class="eyebrow">Campus bookstore</p>
+    <h1>Choose a payment plan</h1>
+    <p class="subtitle">See every cost before you decide. Your offer is checked automatically against your available limit and monthly payment cap.</p>
+  </div>
+</header>
+
+<div class="quote-layout">
+  <section class="card cart-card" aria-labelledby="cart-heading">
+    <h2 id="cart-heading">Your purchase</h2>
+    <form class="quote-form" method="get" action="{{ url_for('checkout') }}">
+      <label for="cart">Bookstore cart total (MXN)</label>
+      <input id="cart" name="cart" inputmode="decimal" value="{{ cart_total }}" required>
+      <button class="button-primary" type="submit">Update purchase</button>
+    </form>
+    {% if cart_error %}<p class="notice error" role="alert">{{ cart_error }}</p>{% endif %}
+    <div class="metric-grid">
+      <div class="metric">
+        <span class="metric-label">Purchase total</span>
+        <span class="metric-value">{{ cart_total|mxn }}</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">Available credit</span>
+        <span class="metric-value">{{ available_credit_limit|mxn }}</span>
+      </div>
+    </div>
+    <p class="notice notice-info">This demo uses an assumed MXN 6,500 total principal limit. Approval also checks all existing and proposed installments together against the 30% monthly-income cap. These are illustrative rules, not a real credit decision.</p>
+  </section>
+
+  <section class="card offer-section" aria-labelledby="offers-heading">
+    <p class="eyebrow">Compare your options</p>
+    <h2 id="offers-heading">Payment plans</h2>
+    <p class="muted">Declared monthly income: {{ declared_income|mxn }} · Maximum combined monthly payments: {{ max_monthly_payment|mxn }}</p>
+    <div class="offer-grid">
+      {% for quote, decision in offers %}
+      <article class="offer-card">
+        <p class="eyebrow">{{ quote.term_months }} months</p>
+        <span class="metric-label">First monthly payment</span>
+        <p class="offer-payment">{{ quote.monthly_payment|mxn }}</p>
+        <dl class="offer-details">
+          <div><dt>Total to repay</dt><dd>{{ quote.total_repayment|mxn }}</dd></div>
+          <div><dt>Interest</dt><dd>{{ quote.interest|mxn }}</dd></div>
+          <div><dt>Annual rate reference*</dt><dd>{{ quote.effective_annual_rate|pct }}</dd></div>
+        </dl>
+        {% if decision.approved %}
+        <span class="decision decision-approved">Available</span>
+        <form method="post" action="{{ url_for('accept_loan') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="cart" value="{{ cart_total }}">
+          <input type="hidden" name="term" value="{{ quote.term_months }}">
+          <button class="button-primary" type="submit">Choose {{ quote.term_months }} months</button>
+        </form>
+        {% else %}
+        <p class="decision decision-rejected">Not available</p>
+        <p class="offer-reason">{{ decision.reasons|join(" ") }}</p>
+        {% endif %}
+      </article>
+      {% endfor %}
+    </div>
+    <p class="notice notice-info">Interest is 90% nominal annual (7.5% monthly) on the opening balance, with equal principal installments. *Reference figure only; not the official CAT.</p>
+  </section>
+</div>
+
+<section class="section-spacer" aria-labelledby="schedule-heading">
+  <p class="eyebrow">Plan details</p>
+  <h2 id="schedule-heading">Installment schedules</h2>
+  {% for quote, decision in offers %}
+  <details class="card">
+    <summary>{{ quote.term_months }}-month plan · first payment {{ quote.monthly_payment|mxn }} (then decreases)</summary>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th scope="col">Installment</th><th scope="col">Due date</th><th scope="col">Amount</th></tr>
+        </thead>
+        <tbody>
+          {% for installment in quote.installments %}
+          <tr>
+            <th scope="row">{{ installment.number }}</th>
+            <td>Due {{ installment.due_date|short_date }}</td>
+            <td>{{ installment.amount|mxn }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </details>
+  {% endfor %}
+</section>
+{% endblock %}

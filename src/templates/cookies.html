@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Cookie notice · PagaFácil{% endblock %}
+{% block content %}
+<article class="card legal-page">
+  <p class="eyebrow">Prototype disclosure</p>
+  <h1>Cookie notice</h1>
+  <p class="notice notice-info">
+    Draft for a course prototype only. This is not a legal determination.
+    TODO-verify whether the hosting platform or future integrations change this notice.
+  </p>
+
+  <section class="legal-section" aria-labelledby="session-cookie-heading">
+    <h2 id="session-cookie-heading">Session cookie</h2>
+    <p>
+      The Flask app uses a signed session cookie to support sign-in, the pending second
+      authentication step and CSRF protection. The app configures this cookie as HttpOnly
+      and SameSite=Lax. The prototype does not intentionally add analytics or advertising
+      cookies.
+    </p>
+  </section>
+
+  <section class="legal-section" aria-labelledby="choices-heading">
+    <h2 id="choices-heading">Cookie choices</h2>
+    <p>
+      This prototype has no optional analytics or advertising cookie preference to save.
+      The hosting provider's behavior and any future third-party tools have not been
+      verified. TODO-verify whether additional disclosures or consent controls are needed
+      before real-user or production use.
+    </p>
+  </section>
+</article>
+{% endblock %}
